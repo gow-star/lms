@@ -1,0 +1,58 @@
+{% extends 'learning/base.html' %}
+{% block title %}Admin · Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card text-white bg-primary h-100">
+        <div class="card-body">
+          <h5 class="card-title">Courses</h5>
+          <p class="display-6">{{ courses.count }}</p>
+          <a href="{% url 'learning:admin_courses' %}" class="btn btn-light">Manage</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card text-white bg-success h-100">
+        <div class="card-body">
+          <h5 class="card-title">Students</h5>
+          <p class="display-6">{{ students_count }}</p>
+          <a href="#" class="btn btn-light">View</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card text-white bg-warning h-100">
+        <div class="card-body">
+          <h5 class="card-title">Payments</h5>
+          <p class="display-6">{{ payments.count }}</p>
+          <a href="#" class="btn btn-light">View</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <h5>Recent Payments</h5>
+    <table class="table table-striped">
+      <thead><tr><th>User</th><th>Course</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+          <tr>
+            <td>{{ p.student.username }}</td>
+            <td>{{ p.course.title if p.course }}</td>
+            <td>₹{{ p.amount }}</td>
+            <td>{{ p.get_status_display }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">No payments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

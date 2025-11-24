@@ -1,0 +1,187 @@
+{% extends 'learning/base.html' %}
+{% block title %}Learn · {{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <!-- Left: Player -->
+    <div class="col-lg-8 mb-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Now Learning: <strong id="currentLectureTitle">Select a lecture</strong></h5>
+
+          <div id="videoContainer" class="mb-3">
+            <p class="text-muted">Select a lecture from the right to start.</p>
+          </div>
+
+          <div class="mb-3">
+            <div class="progress">
+              <div id="courseProgressBar" class="progress-bar" role="progressbar" style="width: {{ enrollment.progress|default:0 }}%;" aria-valuenow="{{ enrollment.progress|default:0 }}" aria-valuemin="0" aria-valuemax="100">
+                {{ enrollment.progress|floatformat:1 }}%
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button id="markCompleteBtn" class="btn btn-success" disabled>Mark Lecture Complete</button>
+            <a href="{% url 'learning:course_detail' slug=course.slug %}" class="btn btn-link">Course Details</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Modules & Lectures -->
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-subtitle mb-2 text-muted">Course Menu</h6>
+          <div class="accordion" id="modulesAccordion">
+            {% for module in modules %}
+              <div class="accordion-item">
+                <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="false" aria-controls="collapse{{ forloop.counter }}">
+                    {{ module.title }}
+                  </button>
+                </h2>
+                <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse" aria-labelledby="heading{{ forloop.counter }}" data-bs-parent="#modulesAccordion">
+                  <div class="accordion-body p-2">
+                    <ul class="list-group list-group-flush">
+                      {% for lecture in module.lectures.all %}
+                        {% with lp=enrollment.lecture_progress.filter(lecture=lecture).first %}
+                        <li class="list-group-item lecture-item d-flex justify-content-between align-items-center" data-lecture-id="{{ lecture.id }}" data-lecture-title="{{ lecture.title }}">
+                          <div>
+                            <strong class="lecture-title">{{ lecture.title }}</strong>
+                            {% if lecture.duration_seconds %}
+                              <div class="small text-muted">{{ lecture.duration_seconds|floatformat:0 }}s</div>
+                            {% endif %}
+                          </div>
+                          <div>
+                            {% if lp and lp.completed %}
+                              <span class="badge bg-success">Done</span>
+                            {% else %}
+                              <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                          </div>
+                        </li>
+                        {% endwith %}
+                      {% empty %}
+                        <li class="list-group-item">No lectures</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            {% empty %}
+              <div class="alert alert-info">No modules in this course.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="mt-3">
+        <a href="{% url 'learning:add_review' slug=course.slug %}" class="btn btn-outline-secondary w-100">Add Review (after completion)</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% comment %} CSRF helper & mark-complete AJAX logic {% endcomment %}
+<script>
+  // small helper to get csrftoken
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i=0; i<cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length+1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length+1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  // preserve selected lecture state
+  let selectedLectureId = null;
+  let selectedLectureTitle = null;
+
+  // when a lecture item is clicked, load player
+  document.querySelectorAll('.lecture-item').forEach(item => {
+    item.addEventListener('click', function () {
+      const lectureId = this.dataset.lectureId;
+      const title = this.dataset.lectureTitle;
+      selectedLectureId = lectureId;
+      selectedLectureTitle = title;
+
+      // update UI
+      document.getElementById('currentLectureTitle').innerText = title;
+      document.getElementById('markCompleteBtn').disabled = false;
+
+      // build player (if video file available we'll show HTML5 video)
+      // We will attempt to fetch the lecture's metadata URL pattern: /media/lectures/videos/... or pass file URL via data attr if you want
+      // For simplicity: if the list item contains an <a> to video URL or you can render lecture.video.url in data attribute on the li.
+      // We'll try to find a data-video-url attribute:
+      const videoUrl = this.dataset.videoUrl || null;
+      const videoContainer = document.getElementById('videoContainer');
+      videoContainer.innerHTML = '';
+      if (videoUrl) {
+        const videoHtml = `<video id="playerVideo" controls style="width:100%; max-height:480px;">
+                             <source src="${videoUrl}" type="video/mp4">
+                             Your browser does not support HTML5 video.
+                           </video>`;
+        videoContainer.innerHTML = videoHtml;
+      } else {
+        // fallback: show lecture title and a small message (for text-only lectures)
+        videoContainer.innerHTML = `<div class="p-3 border rounded"><em>No video for this lecture — open notes below.</em></div>`;
+      }
+    });
+  });
+
+  // Mark lecture complete: uses /ajax/mark-complete/ endpoint expecting JSON body {lecture_id}
+  document.getElementById('markCompleteBtn').addEventListener('click', async function () {
+    if (!selectedLectureId) return alert('Please choose a lecture first.');
+    try {
+      const resp = await fetch("{% url 'learning:mark_lecture_completed' %}", {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken,
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({lecture_id: selectedLectureId})
+      });
+      const data = await resp.json();
+      if (resp.ok) {
+        // update progress bar
+        const percent = data.progress || 0;
+        const bar = document.getElementById('courseProgressBar');
+        bar.style.width = percent + '%';
+        bar.setAttribute('aria-valuenow', percent);
+        bar.innerText = parseFloat(percent).toFixed(1) + '%';
+
+        // mark current lecture as done visually
+        const li = document.querySelector('.lecture-item[data-lecture-id="' + selectedLectureId + '"]');
+        if (li) {
+          li.querySelector('.badge').classList.remove('bg-secondary');
+          li.querySelector('.badge').classList.add('bg-success');
+          li.querySelector('.badge').innerText = 'Done';
+        }
+
+        // optionally auto-disable button if fully complete
+        if (percent >= 100) {
+          alert('Course completed — congratulations!');
+        }
+      } else {
+        alert(data.error || 'Could not mark lecture complete');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Request failed');
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'learning/base.html' %}
+{% block title %}Admin · Edit Lecture{% endblock %}
+{% block page_title %}Edit Lecture{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:800px;">
+  <div class="card p-4">
+    <h5 class="mb-3">Editing: {{ lecture.title }}</h5>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Title</label>
+        {{ form.title }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Video</label>
+        {% if lecture.video %}
+          <div class="mb-2">Current: <a href="{{ lecture.video.url }}" target="_blank">View file</a></div>
+        {% endif %}
+        {{ form.video }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Content</label>
+        {{ form.content }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Duration (seconds)</label>
+        {{ form.duration_seconds }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Order</label>
+        {{ form.order }}
+      </div>
+      <div>
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-link" href="{% url 'learning:admin_lectures' module_pk=lecture.module.pk %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

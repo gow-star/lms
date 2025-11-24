@@ -1,0 +1,95 @@
+/* modern.css - main theme for the learning platform */
+:root{
+  --primary-start: #6a11cb;  /* purple */
+  --primary-end: #2575fc;    /* blue */
+  --accent: linear-gradient(135deg,var(--primary-start),var(--primary-end));
+  --text-light: #ffffff;
+  --text-dark: #0b2440;
+  --card-bg: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.12);
+  --radius: 12px;
+  --shadow: 0 12px 40px rgba(2,10,40,0.35);
+  --glass: rgba(255,255,255,0.03);
+}
+
+/* Base reset */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:'Poppins', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;color:var(--text-light)}
+body{background: linear-gradient(135deg,var(--primary-start),var(--primary-end));}
+
+/* Shell layout */
+.lp-shell{display:flex;min-height:100vh}
+.lp-sidebar{width:220px;padding:20px;background:transparent;display:flex;flex-direction:column;gap:12px}
+.lp-brand{display:flex;align-items:center;gap:12px}
+.lp-logo{width:36px;height:36px;object-fit:cover;border-radius:8px}
+.lp-title{font-weight:700;color:rgba(255,255,255,0.95)}
+
+/* nav */
+.lp-nav{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lp-nav-item{padding:8px 10px;border-radius:10px;color:rgba(255,255,255,0.9);text-decoration:none}
+.lp-nav-item:hover{background:rgba(255,255,255,0.04)}
+
+/* main area */
+.lp-main{flex:1;display:flex;flex-direction:column}
+.lp-header{display:flex;justify-content:space-between;align-items:center;padding:16px 28px;background:transparent;border-bottom:none}
+.lp-search input{padding:8px 12px;border-radius:8px;border:none;min-width:260px}
+.lp-right{display:flex;align-items:center;gap:12px}
+.lp-avatar{width:40px;height:40px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.06)}
+.lp-page-title{font-size:20px;margin:0 0 12px;color:rgba(255,255,255,0.95)}
+
+/* cards */
+.card-modern{
+  background: rgba(255,255,255,0.03);
+  border-radius:12px;
+  padding:16px;
+  border:1px solid rgba(255,255,255,0.05);
+  box-shadow: var(--shadow);
+}
+
+/* hero styles */
+.home-hero-centered{ display:flex; align-items:center; justify-content:center; padding:80px 20px; min-height: calc(100vh - 140px) }
+.home-hero-inner{ width:100%; max-width:1100px; margin:0 auto; padding:40px; box-sizing:border-box; border-radius:12px; }
+.home-hero-inner h1{ font-size:clamp(32px,6vw,56px); margin:0 0 12px; font-weight:800; color:#fff }
+.home-hero-inner .lead{ font-size:16px; color:rgba(255,255,255,0.92); margin-bottom:18px }
+
+/* hero logo and SVG */
+.hero-logo-svg{ width:48px; height:48px; }
+
+/* buttons */
+.btn-primary{
+  background: var(--accent);
+  color:#fff;
+  padding:12px 18px;
+  border-radius:10px;
+  border:none;
+  font-weight:700;
+}
+.btn-outline-light{
+  background:transparent;
+  border: 2px solid rgba(255,255,255,0.12);
+  color:#fff;
+  padding:10px 16px;
+  border-radius:10px;
+}
+
+/* features / stats */
+.home-features{ margin-top:18px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap }
+.feature-box{ min-width:220px; padding:18px; text-align:left; color:#fff; background: rgba(255,255,255,0.03); border-radius:12px; border:1px solid rgba(255,255,255,0.04) }
+
+/* small screen */
+@media (max-width:900px){
+  .lp-shell{flex-direction:column}
+  .lp-sidebar{display:none}
+  .home-hero-inner{ padding:22px }
+}
+
+/* === Homepage specific overrides when body has class "home-page" === */
+body.home-page .lp-shell { display:block; }
+body.home-page .lp-sidebar { display:none !important; }
+body.home-page .lp-main { margin:0; padding:0; min-height:100vh; }
+body.home-page .lp-header { background:transparent; border-bottom:none; padding:18px 14px; }
+body.home-page .lp-search { display:none; }
+body.home-page .lp-right { display:none; }
+
+/* small helpers */
+.text-muted { color: rgba(255,255,255,0.75); }

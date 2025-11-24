@@ -1,0 +1,144 @@
+{% extends 'learning/base.html' %}
+{% load static %}
+{% block title %}{{ course.title }} · Course{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:900px;">
+  <div class="card mb-4">
+    <div class="row g-0">
+      {% if course.thumbnail %}
+      <div class="col-md-4">
+        <img src="{{ course.thumbnail.url }}" class="img-fluid rounded-start" alt="{{ course.title }}">
+      </div>
+      {% endif %}
+      <div class="col">
+        <div class="card-body">
+          <h3 class="card-title">{{ course.title }}</h3>
+          <p class="mb-2">{{ course.description|linebreaksbr }}</p>
+          <p class="mb-2"><strong>Price:</strong>
+            {% if course.price|floatformat:2|floatval == 0.0 %}
+              Free
+            {% else %}
+              ₹{{ course.price }}
+            {% endif %}
+          </p>
+
+          {% if user.is_authenticated %}
+            {% if already_enrolled %}
+              <a class="btn btn-success" href="{% url 'learning:course_learn' slug=course.slug %}">Go to Course</a>
+            {% else %}
+              {% if course.price|floatformat:2|floatval == 0.0 %}
+                <form method="post" action="{% url 'learning:enroll_course' slug=course.slug %}">
+                  {% csrf_token %}
+                  <button class="btn btn-primary">Enroll (Free)</button>
+                </form>
+              {% else %}
+                <!-- Buy button triggers Razorpay flow -->
+                <button id="buyBtn" class="btn btn-primary">Buy Course (₹{{ course.price }})</button>
+              {% endif %}
+            {% endif %}
+          {% else %}
+            <a href="{% url 'learning:login' %}" class="btn btn-outline-primary">Login to Enroll / Buy</a>
+          {% endif %}
+
+          <hr>
+          <h5>Reviews</h5>
+          {% for review in course.reviews.all %}
+            <div class="mb-2">
+              <strong>{{ review.student.username }}</strong>
+              <span class="text-warning">({{ review.rating }}/5)</span>
+              <p class="mb-0">{{ review.comment }}</p>
+            </div>
+          {% empty %}
+            <p class="text-muted">No reviews yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Razorpay Checkout JS (only included if course is paid & user logged in) -->
+{% if user.is_authenticated and not already_enrolled and course.price|floatformat:2|floatval != 0.0 %}
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    // CSRF helper for fetch (Django)
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    document.getElementById('buyBtn').addEventListener('click', async function () {
+      try {
+        const createResp = await fetch("{% url 'learning:create_order' slug=course.slug %}", {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: {'X-Requested-With':'XMLHttpRequest'}
+        });
+        if (!createResp.ok) {
+          const err = await createResp.json().catch(()=>({error:'Failed to create order'}));
+          alert(err.error || 'Could not create order');
+          return;
+        }
+        const data = await createResp.json();
+
+        const options = {
+          "key": data.key,
+          "amount": data.amount,
+          "currency": data.currency,
+          "name": data.course_title,
+          "order_id": data.order_id,
+          "handler": function (response) {
+            // send details to verify endpoint
+            const form = new FormData();
+            form.append('razorpay_payment_id', response.razorpay_payment_id);
+            form.append('razorpay_order_id', response.razorpay_order_id);
+            form.append('razorpay_signature', response.razorpay_signature);
+
+            fetch("{% url 'learning:verify_payment' %}", {
+              method: 'POST',
+              body: form,
+              credentials: 'same-origin',
+              headers: {'X-CSRFToken': csrftoken}
+            }).then(r=>r.json()).then(res=>{
+              if (res.status === 'success') {
+                // redirect to learning page
+                window.location.href = "{% url 'learning:course_learn' slug=course.slug %}";
+              } else {
+                alert(res.error || 'Payment verification failed');
+              }
+            }).catch(e=>{
+              console.error(e);
+              alert('Verification request failed');
+            });
+          },
+          "prefill": {
+            "name": "{{ user.get_full_name|default:user.username }}",
+            "email": "{{ user.email }}"
+          },
+          "theme": {
+            "color": "#3399cc"
+          }
+        };
+        const rzp = new Razorpay(options);
+        rzp.open();
+      } catch (err) {
+        console.error(err);
+        alert('Payment initialization error');
+      }
+    });
+  </script>
+{% endif %}
+{% endblock %}

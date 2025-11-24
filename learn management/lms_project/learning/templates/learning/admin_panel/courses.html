@@ -1,0 +1,43 @@
+{% extends 'learning/base.html' %}
+{% block title %}Admin · Courses{% endblock %}
+{% block page_title %}Manage Courses{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>All Courses</h4>
+    <a href="{% url 'learning:add_course' %}" class="btn btn-primary">Add Course</a>
+  </div>
+
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Title</th>
+        <th>Price</th>
+        <th>Published</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for course in courses %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ course.title }}</td>
+          <td>₹{{ course.price }}</td>
+          <td>{% if course.is_published %}Yes{% else %}No{% endif %}</td>
+          <td>{{ course.created_at|date:"Y-m-d" }}</td>
+          <td>
+            <a class="btn btn-sm btn-outline-success" href="{% url 'learning:edit_course' pk=course.pk %}">Edit</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'learning:delete_course' pk=course.pk %}">Delete</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'learning:admin_modules' course_pk=course.pk %}">Modules</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center">No courses yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

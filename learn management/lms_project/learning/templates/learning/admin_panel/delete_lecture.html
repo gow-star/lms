@@ -1,0 +1,17 @@
+{% extends 'learning/base.html' %}
+{% block title %}Admin · Delete Lecture{% endblock %}
+{% block page_title %}Delete Lecture{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:700px;">
+  <div class="card p-4">
+    <h5>Delete Lecture</h5>
+    <p>Delete <strong>{{ lecture.title }}</strong> from <em>{{ lecture.module.title }}</em>?</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="btn btn-danger">Yes, delete</button>
+      <a class="btn btn-secondary" href="{% url 'learning:admin_lectures' module_pk=lecture.module.pk %}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

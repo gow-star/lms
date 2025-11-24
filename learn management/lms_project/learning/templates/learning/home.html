@@ -1,0 +1,63 @@
+{% extends 'learning/base.html' %}
+{% load static %}
+{% block title %}Home · Learning Platform{% endblock %}
+
+{# Add a body class so CSS can target homepage layout only #}
+{% block extra_head %}
+<style>
+/* small inline safety to ensure header links look good on home */
+.lp-nav { display:flex; gap:12px; }
+.lp-nav-item { color: rgba(255,255,255,0.95); padding:6px 10px; background:transparent; border-radius:8px; }
+.lp-nav-item:hover { background: rgba(255,255,255,0.04); }
+</style>
+{% endblock %}
+
+{# We will add a class to the body by overriding a block in base if available.
+   If your base.html does not use a body-class block, ignore this comment.
+   Simpler: we wrap the hero in a container which the CSS targets. #}
+
+{% block content %}
+<div class="home-hero-centered">
+  <div class="home-hero-inner card-modern" style="background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));">
+    <!-- Logo row -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;">
+      <img src="{% static 'images/logo-wide.png' %}" alt="logo" style="width:120px; height:auto;" onerror="this.style.display='none'">
+      <!-- fallback inline symbol if image missing -->
+      <svg class="hero-logo-svg" width="48" height="48" viewBox="0 0 64 64" fill="none" style="display:inline-block;">
+        <rect width="64" height="64" rx="12" fill="white" fill-opacity="0.03"/>
+        <defs>
+          <linearGradient id="g2" x1="0" x2="1">
+            <stop offset="0" stop-color="#2da6ff"/>
+            <stop offset="1" stop-color="#0066cc"/>
+          </linearGradient>
+        </defs>
+        <path d="M2 20 L32 6 L62 20 L32 34 Z" fill="url(#g2)"/>
+        <path d="M42 28 L42 44 L30 36 Z" fill="#fff"/>
+      </svg>
+    </div>
+
+    <h1>Learn at your pace</h1>
+    <p class="lead">Track progress, watch video lectures and earn certificates.</p>
+
+    <div class="hero-buttons">
+      <a href="{% url 'learning:courses' %}" class="btn btn-primary">Browse Courses</a>
+      <a href="{% url 'learning:register' %}" class="btn btn-outline-light">Register</a>
+    </div>
+
+    <div class="home-features">
+      <div class="feature-box card-modern" style="min-width:220px; text-align:left;">
+        <h3>Video Lectures</h3>
+        <p class="text-muted">Upload & organize course videos with modules & lectures.</p>
+      </div>
+      <div class="feature-box card-modern" style="min-width:220px; text-align:left;">
+        <h3>Progress Tracking</h3>
+        <p class="text-muted">Track student completion percentage and lecture progress.</p>
+      </div>
+      <div class="feature-box card-modern" style="min-width:220px; text-align:left;">
+        <h3>Payments</h3>
+        <p class="text-muted">Integrated Razorpay checkout and payment history for admins.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

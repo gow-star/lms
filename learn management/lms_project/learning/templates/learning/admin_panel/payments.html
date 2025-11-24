@@ -1,0 +1,5 @@
+{% extends 'learning/base.html' %}
+{% block title %}Payments · Admin{% endblock %}
+{% block content %}
+<div class="container py-4"><h4>Payments</h4><div class="list-group">{% for p in recent_payments %}<div class="list-group-item">{{ p.user.username }} • ₹{{ p.amount }} • {{ p.status }}</div>{% empty %}<div class="list-group-item">No payments</div>{% endfor %}</div></div>
+{% endblock %}

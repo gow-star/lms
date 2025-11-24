@@ -1,0 +1,26 @@
+{% extends 'learning/base.html' %}
+{% block title %}Add Review{% endblock %}
+{% block page_title %}Add Review for {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:700px;">
+  <div class="card p-4">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="mb-3">
+        <label class="form-label">Rating (1-5)</label>
+        {{ form.rating }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Comment</label>
+        {{ form.comment }}
+      </div>
+      <div>
+        <button class="btn btn-primary">Submit Review</button>
+        <a class="btn btn-link" href="{% url 'learning:course_detail' slug=course.slug %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

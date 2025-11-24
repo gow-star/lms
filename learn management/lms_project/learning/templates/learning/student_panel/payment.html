@@ -1,0 +1,78 @@
+{% extends 'learning/base.html' %}
+{% block title %}Payment · {{ course.title }}{% endblock %}
+{% block page_title %}Payment for {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:700px;">
+  <div class="card p-4">
+    <h4>Pay for: {{ course.title }}</h4>
+    <p>Amount: ₹{{ course.price }}</p>
+
+    <div class="mb-3">
+      <button id="payNow" class="btn btn-primary">Pay with Razorpay</button>
+      <a href="{% url 'learning:course_detail' slug=course.slug %}" class="btn btn-link">Back to course</a>
+    </div>
+
+    <div id="paymentStatus" class="mt-3"></div>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  document.getElementById('payNow').addEventListener('click', async () => {
+    try {
+      const resp = await fetch("{% url 'learning:create_order' slug=course.slug %}", {
+        method: 'GET', credentials: 'same-origin', headers: {'X-Requested-With':'XMLHttpRequest'}
+      });
+      const data = await resp.json();
+      if (data.error) { document.getElementById('paymentStatus').innerText = data.error; return; }
+
+      const options = {
+        key: data.key,
+        amount: data.amount,
+        currency: data.currency,
+        name: data.course_title,
+        order_id: data.order_id,
+        handler: function(response) {
+          const f = new FormData();
+          f.append('razorpay_payment_id', response.razorpay_payment_id);
+          f.append('razorpay_order_id', response.razorpay_order_id);
+          f.append('razorpay_signature', response.razorpay_signature);
+          fetch("{% url 'learning:verify_payment' %}", {
+            method: 'POST', body: f, credentials: 'same-origin', headers: {'X-CSRFToken': csrftoken}
+          }).then(r=>r.json()).then(res=>{
+            if (res.status === 'success') {
+              document.getElementById('paymentStatus').innerHTML = '<div class="alert alert-success">Payment successful — enrolling...</div>';
+              window.location.href = "{% url 'learning:course_learn' slug=course.slug %}";
+            } else {
+              document.getElementById('paymentStatus').innerHTML = '<div class="alert alert-danger">Verification failed.</div>';
+            }
+          });
+        },
+        "prefill": {"name": "{{ user.get_full_name|default:user.username }}", "email": "{{ user.email }}"}
+      };
+      const rzp = new Razorpay(options);
+      rzp.open();
+    } catch (e) {
+      console.error(e);
+      document.getElementById('paymentStatus').innerText = 'Payment initialization failed.';
+    }
+  });
+</script>
+{% endblock %}

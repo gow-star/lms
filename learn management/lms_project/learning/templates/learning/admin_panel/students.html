@@ -1,0 +1,5 @@
+{% extends 'learning/base.html' %}
+{% block title %}Students · Admin{% endblock %}
+{% block content %}
+<div class="container py-4"><h4>Students</h4><div class="list-group">{% for s in students %}<div class="list-group-item d-flex justify-content-between align-items-center"><div>{{ s.user.username }} ({{ s.user.email }})</div><div class="muted-sm">Joined {{ s.user.date_joined|date:"M Y" }}</div></div>{% empty %}<div class="list-group-item">No students</div>{% endfor %}</div></div>
+{% endblock %}
